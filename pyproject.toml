@@ -1,0 +1,129 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "natspace"
+version = "0.1.0"
+description = "Modular coordinate-free signal telemetry and fault detection in nat space (NatScope, NatPrism, NatPath, NatGate)."
+readme = "README.md"
+license = {text = "Apache-2.0"}
+requires-python = ">=3.10"
+authors = [
+  {name = "Andreas Cerny"}
+]
+keywords = ["llm", "telemetry", "hallucination-detection", "cybernetics", "lora", "natspace"]
+dependencies = [
+  "numpy>=1.24",
+  "pyyaml>=6.0",
+  "safetensors>=0.4",
+]
+
+[project.optional-dependencies]
+ml = [
+  "torch>=2.1",
+  "transformers>=4.48",
+  "peft>=0.12",
+]
+dev = [
+  "pytest>=7.4",
+  "pytest-cov>=5.0",
+  "ruff>=0.8",
+  "import-linter>=2.0",
+  "radon>=6.0",
+  "vulture>=2.11",
+  "pylint>=3.0",
+]
+
+[project.scripts]
+natspace = "natspace.cli.main:main"
+natspaced = "natspace.daemon.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+markers = [
+  "gpu: requires CUDA and local model weights (deselect with -m 'not gpu')",
+]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 110
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "B", "I", "UP", "C901", "PLR0912", "PLR0915", "SIM", "ARG"]
+ignore = ["E501"]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.importlinter]
+root_package = "natspace"
+
+[[tool.importlinter.contracts]]
+name = "Bottom layer (contracts & math) imports nothing above"
+type = "forbidden"
+source_modules = [
+  "natspace.contracts",
+  "natspace.math",
+]
+forbidden_modules = [
+  "natspace.scope",
+  "natspace.prism",
+  "natspace.path",
+  "natspace.gate",
+  "natspace.runtime",
+  "natspace.pipeline",
+  "natspace.daemon",
+  "natspace.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "NatScope (white-box) and NatPrism (black-box) are strictly independent"
+type = "independence"
+modules = [
+  "natspace.scope",
+  "natspace.prism",
+]
+
+[[tool.importlinter.contracts]]
+name = "Signal modules never import runtime pool, pipeline, daemon, or cli"
+type = "forbidden"
+source_modules = [
+  "natspace.scope",
+  "natspace.prism",
+  "natspace.path",
+  "natspace.gate",
+]
+forbidden_modules = [
+  "natspace.runtime",
+  "natspace.pipeline",
+  "natspace.daemon",
+  "natspace.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "Runtime model pool never imports pipeline or transport skins"
+type = "forbidden"
+source_modules = [
+  "natspace.runtime",
+]
+forbidden_modules = [
+  "natspace.pipeline",
+  "natspace.daemon",
+  "natspace.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "Pipeline never imports transport skins (daemon or cli)"
+type = "forbidden"
+source_modules = [
+  "natspace.pipeline",
+]
+forbidden_modules = [
+  "natspace.daemon",
+  "natspace.cli",
+]
