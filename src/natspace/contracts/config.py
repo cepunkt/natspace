@@ -53,6 +53,9 @@ class SecurityConfig:
 class RuntimeConfig:
     residency: str = "sticky"
     device: str = "auto"
+    models_dir: str = "models"
+    datasets_dir: str = "datasets"
+    work_dir: str = "runs"
     preload_plant: str | None = None
     preload_prism_base: str | None = None
 
@@ -63,6 +66,21 @@ class RuntimeConfig:
     def resolve_prism_base(self, cli_prism_base: str | None = None) -> str | None:
         """Return configured Prism base model or fall back cleanly to startup argument."""
         return self.preload_prism_base or cli_prism_base
+
+    def resolve_models_dir(self, repo_root: Path, cli_dir: str | None = None) -> Path:
+        """Resolve local model storage path (supports external mounts such as `/data/wsstate/...`)."""
+        raw = Path(cli_dir or self.models_dir)
+        return raw if raw.is_absolute() else (repo_root / raw)
+
+    def resolve_datasets_dir(self, repo_root: Path, cli_dir: str | None = None) -> Path:
+        """Resolve local dataset cache path (HF Hub / external git data pulls)."""
+        raw = Path(cli_dir or self.datasets_dir)
+        return raw if raw.is_absolute() else (repo_root / raw)
+
+    def resolve_work_dir(self, repo_root: Path, cli_dir: str | None = None) -> Path:
+        """Resolve trace cache and training output path."""
+        raw = Path(cli_dir or self.work_dir)
+        return raw if raw.is_absolute() else (repo_root / raw)
 
 
 @dataclass(frozen=True)

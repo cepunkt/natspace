@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copy to git-ignored `config.yml` and customize local model/scratch paths (e.g. `/data/wsstate/...`).
+profile: "natgrey"
+
+security:
+  offline_only: true
+  verify_sha256: false
+  redact_text_in_logs: true
+  max_input_chars: 16384
+  telemetry_retention: "collapsed_only"
+
+runtime:
+  residency: "sticky"
+  device: "auto"
+  models_dir: "models"     # e.g. "/data/wsstate/stack/models/text/safetensors"
+  datasets_dir: "datasets" # e.g. "/data/wsstate/labs/natspace/datasets"
+  work_dir: "runs"         # e.g. "/data/wsstate/labs/natspace"
+  preload_plant: null
+  preload_prism_base: null
+
+daemon:
+  bind: "127.0.0.1:8765"
+
+scope:
+  enabled: true
+  backend: "hf_eager"
+  capture_mode: "vertical_and_horizontal"
+  norm_topology: "auto"
+  depth_bins: 16
+  ref_preset: null
+
+prism:
+  enabled: true
+  backend: "hf_peft"
+  precision: "q4"
+  adapters: []
+
+path:
+  enabled: true
+  mode: "universal_stencil"
+  supervision: "window_localized"
+  ranges: [50, 250, 0]
+  pipes:
+    - {id: "cone_short", source: "prism", window_tokens: 50}
+    - {id: "cone_med",   source: "prism", window_tokens: 250}
+    - {id: "cone_full",  source: "prism", window_tokens: 0}
+    - {id: "horiz_full", source: "scope_horizontal", window_tokens: 0, layer_start: 0.0, layer_end: 1.0}
+    - {id: "vert_full",  source: "scope_vertical",   window_tokens: 0, layer_start: 0.0, layer_end: 1.0}
+  bundle_dir: null
+
+gate:
+  fpr_red: 0.02
+  fpr_amber: 0.05
+  policy_profile: "clinical_triage"
+  combiner: "restoration_l2"

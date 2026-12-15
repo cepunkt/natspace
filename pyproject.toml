@@ -57,6 +57,9 @@ line-length = 110
 select = ["E", "F", "W", "B", "I", "UP", "C901", "PLR0912", "PLR0915", "SIM", "ARG"]
 ignore = ["E501"]
 
+[tool.ruff.lint.per-file-ignores]
+"tools/*.py" = ["E402"]
+
 [tool.ruff.lint.mccabe]
 max-complexity = 10
 
@@ -71,10 +74,10 @@ source_modules = [
   "natspace.math",
 ]
 forbidden_modules = [
-  "natspace.scope",
-  "natspace.prism",
-  "natspace.path",
-  "natspace.gate",
+  "natspace.nscope",
+  "natspace.nprism",
+  "natspace.npath",
+  "natspace.ngate",
   "natspace.runtime",
   "natspace.pipeline",
   "natspace.daemon",
@@ -85,18 +88,18 @@ forbidden_modules = [
 name = "NatScope (white-box) and NatPrism (black-box) are strictly independent"
 type = "independence"
 modules = [
-  "natspace.scope",
-  "natspace.prism",
+  "natspace.nscope",
+  "natspace.nprism",
 ]
 
 [[tool.importlinter.contracts]]
 name = "Signal modules never import runtime pool, pipeline, daemon, or cli"
 type = "forbidden"
 source_modules = [
-  "natspace.scope",
-  "natspace.prism",
-  "natspace.path",
-  "natspace.gate",
+  "natspace.nscope",
+  "natspace.nprism",
+  "natspace.npath",
+  "natspace.ngate",
 ]
 forbidden_modules = [
   "natspace.runtime",
@@ -126,4 +129,23 @@ source_modules = [
 forbidden_modules = [
   "natspace.daemon",
   "natspace.cli",
+]
+
+[[tool.importlinter.contracts]]
+name = "NatSpace runtime, signal, cli, and daemon never import offline tools"
+type = "forbidden"
+source_modules = [
+  "natspace.contracts",
+  "natspace.math",
+  "natspace.nscope",
+  "natspace.nprism",
+  "natspace.npath",
+  "natspace.ngate",
+  "natspace.runtime",
+  "natspace.pipeline",
+  "natspace.cli",
+  "natspace.daemon",
+]
+forbidden_modules = [
+  "natspace.tools",
 ]

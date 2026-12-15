@@ -10,12 +10,12 @@
    - Unknown config keys fail immediately on load (zero silent typo defaults; zero `except Exception: pass` symptom-silencing).
 2. **Enforced One-Way DAG Module Firewalls (`import-linter`):**
    - `natspace.contracts` and `natspace.math` sit at the bottom and import **nothing** above them.
-   - `natspace.scope` (white-box) and `natspace.prism` (black-box) are **strictly independent**: neither imports the other so `NatBlack` runs with zero white-box hook dependencies and `NatWhite` runs with zero `peft`/cone dependencies.
-   - Signal stages (`scope`, `prism`, `path`, `gate`) never import `runtime`, `pipeline`, `daemon`, or `cli`.
+   - `natspace.nscope` (white-box) and `natspace.nprism` (black-box) are **strictly independent**: neither imports the other so `NatBlack` runs with zero white-box hook dependencies and `NatWhite` runs with zero `peft`/cone dependencies.
+   - Signal stages (`nscope`, `nprism`, `npath`, `ngate`) never import `runtime`, `pipeline`, `daemon`, or `cli`.
    - Transport skins (`daemon`, `cli`) sit strictly at the top.
 3. **Pure Math Core Decoupled from Drop-In Runtime Adapters:**
    - All information-theoretic and geometric primitives (`D_KL`, `Bridge B` UTF-8 character-span `nat` conservation, quantile stencils, Two-Wing norm-topology envelopes, AUROC) live in `natspace.math` using pure `numpy` (zero `transformers` / `peft` imports).
-   - Every ML runtime (`HuggingFace Transformers`, `PEFT`, and future `vLLM`, `llama.cpp`, `ONNX` / `WebGPU` engines) is isolated behind a typed adapter `Protocol` inside `scope/adapters/` or `prism/adapters/`.
+   - Every ML runtime (`HuggingFace Transformers`, `PEFT`, and future `vLLM`, `llama.cpp`, `ONNX` / `WebGPU` engines) is isolated behind a typed adapter `Protocol` inside `nscope/adapters/` or `nprism/adapters/`.
 4. **Physical Invariant Assertions at Module Boundaries:**
    - `NatScope` verifies logit-lens parity error against final model logits on plant load and asserts `1.0` horizontal simplex conservation.
    - `NatPrism` verifies exact `Bridge B` total-`nats` conservation (`|Σ_t S_tok(t) - Σ_m ℓ_m| < 10⁻⁴`).
@@ -33,22 +33,22 @@ src/natspace/
   contracts/          # Frozen config dataclasses (SecurityConfig, RuntimeConfig, NatSpaceConfig),
                       # SpanVerdict / TelemetryFrame / CollapsedTurnSummary types, Backend Protocols
   math/               # Pure numpy primitives (Bridge-B UTF-8 nat attribution, quantile stencils, AUROC)
-  scope/              # White-Box Probe (NatScope):
-    extractor.py      #   Single-pass [L x T] vertical readout lens + full-depth lm_head-free horizontal 1.0-simplex tracker
-    baseline.py       #   Zero-parameter Two-Wing (climb-gated Panic) & norm-topology sign gauge
-    adapters/         #   Drop-in plant backends (hf_eager.py, ...)
-  prism/              # Black-Box Probe (NatPrism — Cramped Cones as Low-Pass Filters):
-    engine.py         #   Shared-backbone batched multi-LoRA (`bmm`) scorer & Bridge-B span projector
-    carver.py         #   Parallel (domain) & Series (plant-trace) cone carver + k=1 canary eviction auditor
-    adapters/         #   Drop-in cone runtimes (hf_peft.py, ...)
-  path/               # Parallel 0-Vocabulary Bidirectional Path Encoders (NatPath):
-    stencil.py        #   Depth interpolation s in [0,1] + Mode-A fixed quantile stencil / Mode-B manifest channels
-    encoder.py        #   Parallel Stage-1 0-vocab BERT pipe array (source x layer_slice x window_tokens; zero Stage-2 BERT stacking)
-    io.py             #   safetensors + JSON bundle serializer
-  gate/               # Layer-7 Von Neumann Restoration & Policy Gate (NatGate):
+  ngate/              # Layer-7 Von Neumann Restoration & Policy Gate (NatGate):
     traffic.py        #   Thin L2 / parity restoration combiner, 5-state traversal classifier (common / worked / singleton / bluff / drift),
                       #   and deployment policy profiles (`clinical_triage` vs. `benchmark_audit` benchmaxxing alarm)
     telemetry.py      #   Security-governed metric retention & T-collapsed (< 64-bit) summary sink
+  npath/              # Parallel 0-Vocabulary Bidirectional Path Encoders (NatPath):
+    stencil.py        #   Depth interpolation s in [0,1] + Mode-A fixed quantile stencil / Mode-B manifest channels
+    encoder.py        #   Parallel Stage-1 0-vocab BERT pipe array (source x layer_slice x window_tokens; zero Stage-2 BERT stacking)
+    io.py             #   safetensors + JSON bundle serializer
+  nprism/             # Black-Box Probe (NatPrism — Cramped Cones as Low-Pass Filters):
+    engine.py         #   Shared-backbone batched multi-LoRA (`bmm`) scorer & Bridge-B span projector
+    carver.py         #   Parallel (domain) & Series (plant-trace) cone carver + k=1 canary eviction auditor
+    adapters/         #   Drop-in cone runtimes (hf_peft.py, ...)
+  nscope/             # White-Box Probe (NatScope):
+    extractor.py      #   Single-pass [L x T] vertical readout lens + full-depth lm_head-free horizontal 1.0-simplex tracker
+    baseline.py       #   Zero-parameter Two-Wing (climb-gated Panic) & norm-topology sign gauge
+    adapters/         #   Drop-in plant backends (hf_eager.py, ...)
   runtime/            # Resident Model Lifecycle Manager:
     pool.py           #   ModelPool keeping large plants (e.g. MedGemma) & shared Prism bases warm in VRAM;
                       #   honors optional `runtime:` preload config with clean fallback to CLI/daemon start args;
@@ -56,6 +56,13 @@ src/natspace/
   pipeline.py         # Composes NatWhite, NatBlack, or NatGrey over runtime.ModelPool -> SpanVerdict list
   daemon/             # `natspaced`: thin localhost HTTP / Unix-socket server (`/v1/score`, `/v1/health`)
   cli/                # `natspace`: dispatches to warm local `natspaced` when reachable, or runs standalone via ModelPool
+  tools/              # Firewalled offline workbench (`import-linter` forbids runtime/cli/daemon from importing `natspace.tools`):
+    models.py         #   `safetensors`-only puller, pickle-weight blocker, and SHA-256 manifest verifier
+    datasets.py       #   Safe HF Hub & git/local dataset fetcher (blocks remote `.py` scripts & `.pkl` payloads)
+    traces.py         #   `safetensors` + JSON `[N, T, C]` trace shard cache
+    cones.py          #   Declarative Parallel/Series cone recipe validator + `k=1` canary privacy-eviction gate
+    path_trainer.py   #   Parallel Stage-1 `0`-vocab BERT trainer + strict OOF `ngate` L2 restoration bundler
+tools/                # Single-shot CLI scripts (`pull_model.py`, `pull_dataset.py`, `train_cone.py`, `train_path.py`)
 ```
 
 ---
@@ -75,6 +82,9 @@ security:
 runtime:
   residency: "sticky"              # "sticky" (keep preloaded models in VRAM) | "on_demand"
   device: "auto"                   # "auto" | "cuda" | "cpu"
+  models_dir: "models"             # local model storage (e.g. "/data/wsstate/stack/models/text/safetensors")
+  datasets_dir: "datasets"         # local dataset storage (e.g. "/data/wsstate/labs/natspace/datasets")
+  work_dir: "runs"                 # local trace shards & training outputs (e.g. "/data/wsstate/labs/natspace")
   preload_plant: null              # optional path/ID; falls back to `--plant-model` start arg when null
   preload_prism_base: null         # optional path/ID; falls back to `--prism-base` start arg when null
 
@@ -123,7 +133,7 @@ gate:
 Every change must clear all six gates with **zero per-file complexity exemptions**:
 
 1. **`ruff`:** Style, bugbear, import sorting, simplification, unused-argument bans, McCabe complexity `≤ 10`, and branch/statement limits.
-2. **`import-linter`:** Verifies all five architectural DAG and `scope ⊥ prism` independence contracts.
+2. **`import-linter`:** Verifies all six architectural DAG, `nscope ⊥ nprism` independence, and `runtime/cli/daemon ⊥ tools` firewall contracts.
 3. **`vulture`:** Flags dead functions, classes, and attributes (`≥ 80%` confidence).
 4. **`pylint` (`duplicate-code`):** Rejects copy-pasted code blocks (`≥ 8` lines).
 5. **`radon cc`:** Fails build if any block reaches complexity grade `D` or worse (`CC ≥ 21`).

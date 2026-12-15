@@ -13,12 +13,16 @@ dist/
 htmlcov/
 .import_linter_cache/
 
-# Local virtualenvs, model weights & run outputs
+# Local workstation config, virtualenvs, model weights & run outputs
+config.yml
 .venv/
 venv/
 out/
 runs/
+data/
+caches/
 models/
+datasets/
 **/raw/
 
 # OS & editor scratch

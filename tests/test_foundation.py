@@ -10,10 +10,10 @@ import pytest
 from natspace.cli.main import main as cli_main
 from natspace.contracts import CollapsedTurnSummary, load_config
 from natspace.daemon.main import main as daemon_main
-from natspace.gate import TrafficLightThresholds, resolve_policy_verdict
 from natspace.math import align_span_nats_bridge_b, compute_auroc
+from natspace.ngate import TrafficLightThresholds, resolve_policy_verdict
+from natspace.nprism import score_prism_aligned
 from natspace.pipeline import ActivePipeline
-from natspace.prism import score_prism_aligned
 from natspace.runtime import ModelPool
 
 

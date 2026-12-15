@@ -9,13 +9,13 @@ Companion instrumentation package to [`cepunkt/mlpoking`](https://github.com/cep
 
 `natspace` decomposes statistical sequence fault detection into four orthogonal components operating in **nats** (`-ln P`), wired via declarative YAML configurations without neuron coordinates or multi-sample polling:
 
-1. **`NatScope` (`natspace.scope` — White-Box Internal Probe):**
+1. **`NatScope` (`natspace.nscope` — White-Box Internal Probe):**
    Single-pass layerwise (`l = 0 .. L`) readout lens (`D_KL(P_l ‖ P_{l-1})`, `H(P_l)`), basis-free sublayer geometry (`cos(Δh_l, h_{l-1})`, norm-topology sign scaling across `Pre-Norm` vs. `Post-Sublayer RMSNorm`), and horizontal `1.0`-simplex concentration/sink evolution across depth.
-2. **`NatPrism` (`natspace.prism` — Black-Box Differential Reference Cones):**
+2. **`NatPrism` (`natspace.nprism` — Black-Box Differential Reference Cones):**
    Refracts raw UTF-8 `(prompt, response)` text—including closed commercial APIs—across a bank of cramped (`< 150M`) single-job positive domain cones (*Parallel*) and negative bluff/chute cones (*Series*) via character-overlap-conserved `nats` (`Bridge B`), paired with `k = 1` canary privacy-eviction audits.
-3. **`NatPath` (`natspace.path` — `0`-Vocabulary Bidirectional Path Readers):**
+3. **`NatPath` (`natspace.npath` — `0`-Vocabulary Bidirectional Path Readers):**
    Compact `safetensors`-serialized bidirectional encoders reading completed coordinate-free `[T × C]` telemetry (`A ↔ B`) with **zero word embeddings**—supporting zero-retrain aggregate quantile stencils (`Mode A`), manifest-calibrated channels (`Mode B`), and multi-range span triangulation.
-4. **`NatGate` (`natspace.gate` — Layer-7 Calibration & Null Restoration):**
+4. **`NatGate` (`natspace.ngate` — Layer-7 Calibration & Null Restoration):**
    Asymmetric false-alarm-calibrated traffic light (`OFF` / `AMBER` / `RED`), `2 × 2` (`Prism × Scope`) bluff-vs-rare-recall triage, deterministic Layer-7 registry hooks, and security-governed metric retention.
 
 ### Three Standard Profiles
