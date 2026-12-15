@@ -10,7 +10,7 @@ import pytest
 from natspace.cli.main import main as cli_main
 from natspace.contracts import CollapsedTurnSummary, load_config
 from natspace.daemon.main import main as daemon_main
-from natspace.gate import TrafficLightThresholds
+from natspace.gate import TrafficLightThresholds, resolve_policy_verdict
 from natspace.math import align_span_nats_bridge_b, compute_auroc
 from natspace.pipeline import ActivePipeline
 from natspace.prism import score_prism_aligned
@@ -158,6 +158,29 @@ def test_math_bridge_b_conservation_and_gate_thresholds() -> None:
     gate = TrafficLightThresholds.calibrate(np.linspace(0.5, 1.0, 50))
     assert gate.classify(0.6).tier == "OFF"
     assert gate.classify(2.5).tier == "RED"
+    clin_s = resolve_policy_verdict("singleton_chute", policy_profile="clinical_triage", score=0.7)
+    bench_s = resolve_policy_verdict("singleton_chute", policy_profile="benchmark_audit", score=0.7)
+    assert clin_s.tier == "AMBER" and clin_s.state == "singleton_chute"
+    assert bench_s.tier == "RED" and "BENCHMAXXED" in bench_s.banner
+
+    pipe_cfg = load_config(
+        {
+            "scope": {"capture_mode": "horizontal_only"},
+            "path": {
+                "supervision": "window_localized",
+                "pipes": [
+                    {"id": "cone_s", "source": "prism", "window_tokens": 50},
+                    {"id": "horiz_exit", "source": "scope_horizontal", "layer_start": 0.9, "layer_end": 1.0},
+                ],
+            },
+            "gate": {"policy_profile": "benchmark_audit", "combiner": "restoration_l2"},
+        }
+    )
+    assert pipe_cfg.scope.capture_mode == "horizontal_only"
+    assert len(pipe_cfg.path.pipes) == 2 and pipe_cfg.path.pipes[1].layer_start == 0.9
+    with pytest.raises(ValueError, match="layer slice"):
+        load_config({"path": {"pipes": [{"id": "bad", "source": "scope_horizontal", "layer_start": 0.9, "layer_end": 0.5}]}})
+
     summary = CollapsedTurnSummary(
         model_id="medgemma-4b-it",
         profile="natgrey",

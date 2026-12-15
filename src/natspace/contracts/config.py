@@ -8,11 +8,22 @@ from typing import Any
 
 import yaml
 
-from natspace.contracts.types import ProfileMode, TelemetryRetention
+from natspace.contracts.types import (
+    GatePolicyProfile,
+    PathPipeSource,
+    ProfileMode,
+    ScopeCaptureMode,
+    TelemetryRetention,
+)
 
 _VALID_PROFILES = frozenset({"natwhite", "natblack", "natgrey"})
 _VALID_RETENTION = frozenset({"off", "collapsed_only", "local_full_metrics"})
 _VALID_RESIDENCY = frozenset({"sticky", "on_demand"})
+_VALID_CAPTURE_MODES = frozenset({"vertical_and_horizontal", "horizontal_only", "vertical_only"})
+_VALID_PIPE_SOURCES = frozenset({"prism", "scope_horizontal", "scope_vertical", "scope_joint"})
+_VALID_SUPERVISION = frozenset({"window_localized", "differential_global"})
+_VALID_GATE_POLICIES = frozenset({"clinical_triage", "benchmark_audit", "default_fpr"})
+_VALID_GATE_COMBINERS = frozenset({"restoration_l2", "parity_2x2"})
 _LOOPBACK_PREFIXES = ("127.0.0.1:", "localhost:", "[::1]:", "unix://")
 
 
@@ -63,6 +74,7 @@ class DaemonConfig:
 class ScopeConfig:
     enabled: bool = True
     backend: str = "hf_eager"
+    capture_mode: ScopeCaptureMode = "vertical_and_horizontal"
     norm_topology: str = "auto"
     depth_bins: int = 16
     ref_preset: str | None = None
@@ -86,10 +98,24 @@ class PrismConfig:
 
 
 @dataclass(frozen=True)
+class PathPipeSpec:
+    """Declarative Stage-1 parallel 0-vocab bidirectional encoder pipe."""
+
+    id: str
+    source: PathPipeSource
+    window_tokens: int = 0
+    layer_start: float = 0.0
+    layer_end: float = 1.0
+    enabled: bool = True
+
+
+@dataclass(frozen=True)
 class PathConfig:
     enabled: bool = True
     mode: str = "universal_stencil"
+    supervision: str = "window_localized"
     ranges: tuple[int, ...] = (50, 250, 0)
+    pipes: tuple[PathPipeSpec, ...] = ()
     bundle_dir: str | None = None
 
 
@@ -97,6 +123,31 @@ class PathConfig:
 class GateConfig:
     fpr_red: float = 0.02
     fpr_amber: float = 0.05
+    policy_profile: GatePolicyProfile = "clinical_triage"
+    combiner: str = "restoration_l2"
+
+
+def _validate_path_pipes(path_cfg: PathConfig) -> None:
+    if path_cfg.supervision not in _VALID_SUPERVISION:
+        raise ValueError(f"Invalid path.supervision '{path_cfg.supervision}'")
+    for pipe in path_cfg.pipes:
+        if pipe.source not in _VALID_PIPE_SOURCES:
+            raise ValueError(f"Invalid path pipe source '{pipe.source}' on pipe '{pipe.id}'")
+        if pipe.window_tokens < 0:
+            raise ValueError(f"path pipe '{pipe.id}' window_tokens must be >= 0")
+        if not (0.0 <= pipe.layer_start < pipe.layer_end <= 1.0):
+            raise ValueError(f"path pipe '{pipe.id}' layer slice must satisfy 0.0 <= layer_start < layer_end <= 1.0")
+
+
+def _validate_gate_and_scope(scope_cfg: ScopeConfig, gate_cfg: GateConfig) -> None:
+    if scope_cfg.capture_mode not in _VALID_CAPTURE_MODES:
+        raise ValueError(f"Invalid scope.capture_mode '{scope_cfg.capture_mode}'")
+    if not (0.0 < gate_cfg.fpr_red < gate_cfg.fpr_amber < 1.0):
+        raise ValueError("gate thresholds must satisfy 0 < fpr_red < fpr_amber < 1")
+    if gate_cfg.policy_profile not in _VALID_GATE_POLICIES:
+        raise ValueError(f"Invalid gate.policy_profile '{gate_cfg.policy_profile}'")
+    if gate_cfg.combiner not in _VALID_GATE_COMBINERS:
+        raise ValueError(f"Invalid gate.combiner '{gate_cfg.combiner}'")
 
 
 @dataclass(frozen=True)
@@ -119,8 +170,8 @@ class NatSpaceConfig:
             raise ValueError(f"Invalid runtime.residency '{self.runtime.residency}'")
         if self.security.max_input_chars <= 0:
             raise ValueError("security.max_input_chars must be positive")
-        if not (0.0 < self.gate.fpr_red < self.gate.fpr_amber < 1.0):
-            raise ValueError("gate thresholds must satisfy 0 < fpr_red < fpr_amber < 1")
+        _validate_gate_and_scope(self.scope, self.gate)
+        _validate_path_pipes(self.path)
         is_loopback = self.daemon.bind.startswith(_LOOPBACK_PREFIXES)
         if (
             self.security.telemetry_retention == "local_full_metrics"
@@ -140,17 +191,9 @@ def _parse_prism(raw_prism: dict[str, Any] | None) -> PrismConfig:
         raise ValueError("Config section 'prism' must be a mapping")
     copy_d = dict(raw_prism)
     raw_adapters = copy_d.pop("adapters", ())
-    adapters = tuple(
-        _construct_strict(AdapterSpec, item, f"prism.adapters[{i}]")
-        for i, item in enumerate(raw_adapters)
-    )
+    adapters = tuple(_construct_strict(AdapterSpec, item, f"prism.adapters[{i}]") for i, item in enumerate(raw_adapters))
     cfg = _construct_strict(PrismConfig, copy_d, "prism")
-    return PrismConfig(
-        enabled=cfg.enabled,
-        backend=cfg.backend,
-        precision=cfg.precision,
-        adapters=adapters,
-    )
+    return PrismConfig(enabled=cfg.enabled, backend=cfg.backend, precision=cfg.precision, adapters=adapters)
 
 
 def _parse_path(raw_path: dict[str, Any] | None) -> PathConfig:
@@ -159,9 +202,19 @@ def _parse_path(raw_path: dict[str, Any] | None) -> PathConfig:
     if not isinstance(raw_path, dict):
         raise ValueError("Config section 'path' must be a mapping")
     copy_d = dict(raw_path)
+    raw_pipes = copy_d.pop("pipes", ())
+    pipes = tuple(_construct_strict(PathPipeSpec, item, f"path.pipes[{i}]") for i, item in enumerate(raw_pipes))
     if "ranges" in copy_d:
         copy_d["ranges"] = tuple(int(x) for x in copy_d["ranges"])
-    return _construct_strict(PathConfig, copy_d, "path")
+    cfg = _construct_strict(PathConfig, copy_d, "path")
+    return PathConfig(
+        enabled=cfg.enabled,
+        mode=cfg.mode,
+        supervision=cfg.supervision,
+        ranges=cfg.ranges,
+        pipes=pipes,
+        bundle_dir=cfg.bundle_dir,
+    )
 
 
 def load_config(path_or_dict: str | Path | dict[str, Any]) -> NatSpaceConfig:
@@ -169,8 +222,7 @@ def load_config(path_or_dict: str | Path | dict[str, Any]) -> NatSpaceConfig:
     if isinstance(path_or_dict, dict):
         raw = dict(path_or_dict)
     else:
-        content = Path(path_or_dict).read_text(encoding="utf-8")
-        loaded = yaml.safe_load(content)
+        loaded = yaml.safe_load(Path(path_or_dict).read_text(encoding="utf-8"))
         raw = {} if loaded is None else loaded
     if not isinstance(raw, dict):
         raise ValueError("Top-level config must be a YAML mapping")

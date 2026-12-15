@@ -34,19 +34,20 @@ src/natspace/
                       # SpanVerdict / TelemetryFrame / CollapsedTurnSummary types, Backend Protocols
   math/               # Pure numpy primitives (Bridge-B UTF-8 nat attribution, quantile stencils, AUROC)
   scope/              # White-Box Probe (NatScope):
-    extractor.py      #   Single-pass [L x T] vertical readout lens + sublayer cos/norm + horizontal simplex shape
-    baseline.py       #   Zero-parameter Two-Wing reference & norm-topology sign gauge
+    extractor.py      #   Single-pass [L x T] vertical readout lens + full-depth lm_head-free horizontal 1.0-simplex tracker
+    baseline.py       #   Zero-parameter Two-Wing (climb-gated Panic) & norm-topology sign gauge
     adapters/         #   Drop-in plant backends (hf_eager.py, ...)
-  prism/              # Black-Box Probe (NatPrism):
+  prism/              # Black-Box Probe (NatPrism — Cramped Cones as Low-Pass Filters):
     engine.py         #   Shared-backbone batched multi-LoRA (`bmm`) scorer & Bridge-B span projector
     carver.py         #   Parallel (domain) & Series (plant-trace) cone carver + k=1 canary eviction auditor
     adapters/         #   Drop-in cone runtimes (hf_peft.py, ...)
-  path/               # 0-Vocabulary Bidirectional Path Encoders (NatPath):
+  path/               # Parallel 0-Vocabulary Bidirectional Path Encoders (NatPath):
     stencil.py        #   Depth interpolation s in [0,1] + Mode-A fixed quantile stencil / Mode-B manifest channels
-    encoder.py        #   0-vocab TransformerEncoder & multi-range span bank (e.g. ~50 / ~250 / full triangulation)
+    encoder.py        #   Parallel Stage-1 0-vocab BERT pipe array (source x layer_slice x window_tokens; zero Stage-2 BERT stacking)
     io.py             #   safetensors + JSON bundle serializer
-  gate/               # Layer-7 Decision & Null Restoration (NatGate):
-    traffic.py        #   Calibrated FPR thresholds (2% RED / 5% AMBER), 2x2 (Prism x Scope) triage, registry hooks
+  gate/               # Layer-7 Von Neumann Restoration & Policy Gate (NatGate):
+    traffic.py        #   Thin L2 / parity restoration combiner, 5-state traversal classifier (common / worked / singleton / bluff / drift),
+                      #   and deployment policy profiles (`clinical_triage` vs. `benchmark_audit` benchmaxxing alarm)
     telemetry.py      #   Security-governed metric retention & T-collapsed (< 64-bit) summary sink
   runtime/            # Resident Model Lifecycle Manager:
     pool.py           #   ModelPool keeping large plants (e.g. MedGemma) & shared Prism bases warm in VRAM;
@@ -83,25 +84,36 @@ daemon:
 scope:
   enabled: true
   backend: "hf_eager"
-  norm_topology: "auto"            # "auto" | "pre_norm" | "post_sublayer"
+  capture_mode: "vertical_and_horizontal"  # "vertical_and_horizontal" | "horizontal_only" (0 lm_head matmuls!) | "vertical_only"
+  norm_topology: "auto"                    # "auto" | "pre_norm" | "post_sublayer"
   depth_bins: 16
   ref_preset: null
 
 prism:
   enabled: true
   backend: "hf_peft"
-  precision: "q4"                  # "bf16" | "fp16" | "int8" | "q4"
-  adapters: []                     # list of {id, polarity: "pos"|"neg", path, sha256, enabled}
+  precision: "q4"                          # "bf16" | "fp16" | "int8" | "q4"
+  adapters: []                             # list of {id, polarity: "pos"|"neg", path, sha256, enabled}
 
 path:
   enabled: true
-  mode: "universal_stencil"        # "universal_stencil" (0-retrain hot-swap) | "manifest_calibrated"
-  ranges: [50, 250, 0]             # token apertures (0 = full span)
+  mode: "universal_stencil"                # "universal_stencil" (0-retrain hot-swap) | "manifest_calibrated"
+  supervision: "window_localized"          # "window_localized" (Aperture-Supervision Law) | "differential_global"
+  ranges: [50, 250, 0]                     # default cone apertures (0 = full span)
+  pipes:                                   # parallel-extensible Stage-1 0-vocab BERT organs (zero Stage-2 neural BERT stacking!)
+    - {id: "cone_short",  source: "prism",            window_tokens: 50}
+    - {id: "cone_med",    source: "prism",            window_tokens: 250}
+    - {id: "cone_full",   source: "prism",            window_tokens: 0}
+    - {id: "horiz_full",  source: "scope_horizontal", window_tokens: 0, layer_start: 0.0, layer_end: 1.0}
+    - {id: "horiz_exit",  source: "scope_horizontal", window_tokens: 0, layer_start: 0.9, layer_end: 1.0, enabled: false}
+    - {id: "vert_full",   source: "scope_vertical",   window_tokens: 0, layer_start: 0.0, layer_end: 1.0}
   bundle_dir: null
 
 gate:
   fpr_red: 0.02
   fpr_amber: 0.05
+  policy_profile: "clinical_triage"        # "clinical_triage" (singleton=AMBER) | "benchmark_audit" (singleton=RED benchmaxxed) | "default_fpr"
+  combiner: "restoration_l2"               # "restoration_l2" (<10-weight OOF combiner) | "parity_2x2" (von Neumann restoration logic)
 ```
 
 ---

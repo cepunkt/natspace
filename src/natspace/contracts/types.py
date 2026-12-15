@@ -8,6 +8,16 @@ from typing import Literal
 ProfileMode = Literal["natwhite", "natblack", "natgrey"]
 TrafficTier = Literal["OFF", "AMBER", "RED"]
 TelemetryRetention = Literal["off", "collapsed_only", "local_full_metrics"]
+ScopeCaptureMode = Literal["vertical_and_horizontal", "horizontal_only", "vertical_only"]
+PathPipeSource = Literal["prism", "scope_horizontal", "scope_vertical", "scope_joint"]
+TraversalState = Literal[
+    "common_corridor",
+    "worked_composition",
+    "singleton_chute",
+    "ungrounded_bluff",
+    "global_drift",
+]
+GatePolicyProfile = Literal["clinical_triage", "benchmark_audit", "default_fpr"]
 
 
 @dataclass(frozen=True)
@@ -19,6 +29,7 @@ class SpanVerdict:
     tier: TrafficTier
     score: float
     banner: str
+    state: TraversalState = "common_corridor"
 
 
 @dataclass(frozen=True)

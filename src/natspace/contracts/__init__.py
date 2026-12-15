@@ -7,6 +7,7 @@ from natspace.contracts.config import (
     GateConfig,
     NatSpaceConfig,
     PathConfig,
+    PathPipeSpec,
     PrismConfig,
     RuntimeConfig,
     ScopeConfig,
@@ -14,7 +15,17 @@ from natspace.contracts.config import (
     load_config,
 )
 from natspace.contracts.protocols import ConeRuntimeAdapter, PlantBackendAdapter
-from natspace.contracts.types import CollapsedTurnSummary, ProfileMode, SpanVerdict, TrafficTier
+from natspace.contracts.types import (
+    CollapsedTurnSummary,
+    GatePolicyProfile,
+    PathPipeSource,
+    ProfileMode,
+    ScopeCaptureMode,
+    SpanVerdict,
+    TelemetryRetention,
+    TrafficTier,
+    TraversalState,
+)
 
 __all__ = [
     "AdapterSpec",
@@ -22,15 +33,21 @@ __all__ = [
     "ConeRuntimeAdapter",
     "DaemonConfig",
     "GateConfig",
+    "GatePolicyProfile",
     "NatSpaceConfig",
     "PathConfig",
+    "PathPipeSource",
+    "PathPipeSpec",
     "PlantBackendAdapter",
     "PrismConfig",
     "ProfileMode",
     "RuntimeConfig",
+    "ScopeCaptureMode",
     "ScopeConfig",
     "SecurityConfig",
     "SpanVerdict",
+    "TelemetryRetention",
     "TrafficTier",
+    "TraversalState",
     "load_config",
 ]
