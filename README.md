@@ -1,7 +1,7 @@
 # NatSpace: Modular Signal Telemetry & Fault Detection in Nat Space
 > Coordinate-free confabulation detection, differential reference cones, and `0`-vocabulary path readers for open-weight and closed-API language models—licensed under **Apache-2.0**.
 
-Companion instrumentation package to [`cepunkt/mlpoking`](https://github.com/cepunkt/mlpoking) (`CC0-1.0` systems mechanics) and [`cepunkt/mllabs`](https://github.com/cepunkt/mllabs) (`CC0-1.0` bench experiments).
+Companion instrumentation package to [`cepunkt/mlpoking`](https://github.com/cepunkt/mlpoking) (`CC0-1.0` systems mechanics), [`cepunkt/mllabs`](https://github.com/cepunkt/mllabs) (`CC0-1.0` bench experiments), [`cepunkt/mlworkshop`](https://github.com/cepunkt/mlworkshop) (`CC0-1.0` open mechanism investigations), and [`cepunkt/mltripwire`](https://github.com/cepunkt/mltripwire) (`Apache-2.0` clinical benchmarks).
 
 ---
 

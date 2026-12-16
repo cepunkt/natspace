@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "Licensed under Apache-2.0. Reference metadata if useful:"
+title: "NatSpace: Modular Signal Telemetry and Fault Detection in Nat Space"
+type: software
+authors:
+  - family-names: Cerny
+    given-names: Andreas
+    alias: cepunkt
+    orcid: "https://orcid.org/0009-0003-2889-7200"
+repository-code: "https://github.com/cepunkt/natspace"
+url: "https://github.com/cepunkt/natspace"
+license: Apache-2.0
+version: "0.1.0"
+date-released: "2026-12-16"
