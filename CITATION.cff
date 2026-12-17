@@ -6,8 +6,10 @@ authors:
   - family-names: Cerny
     given-names: Andreas
     alias: cepunkt
+    email: "cepunkt@siglost.at"
     orcid: "https://orcid.org/0009-0003-2889-7200"
 repository-code: "https://github.com/cepunkt/natspace"
+repository-artifact: "https://git.siglost.at/cepunkt/natspace"
 url: "https://github.com/cepunkt/natspace"
 license: Apache-2.0
 version: "0.1.0"

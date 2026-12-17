@@ -42,3 +42,5 @@ pip install -e ".[dev]"
 ## License
 
 Licensed under the **Apache License, Version 2.0** ([`LICENSE`](LICENSE)).
+
+Mirrors: [`git.siglost.at/cepunkt/natspace`](https://git.siglost.at/cepunkt/natspace) · [`cgit.siglost.at/natspace.git`](https://cgit.siglost.at/natspace.git) · Contact: [`cepunkt@siglost.at`](mailto:cepunkt@siglost.at) · Security: [`SECURITY.md`](SECURITY.md)
